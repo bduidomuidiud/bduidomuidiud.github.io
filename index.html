@@ -43,9 +43,9 @@
       height: 100dvh;
       padding: calc(env(safe-area-inset-top) + 18px) 26px calc(env(safe-area-inset-bottom) + 26px);
       justify-content: space-between;
+      position: relative;
     }
 
-    /* Top Minimal Header */
     .top-bar {
       display: flex;
       justify-content: space-between;
@@ -71,21 +71,21 @@
       color: var(--muted);
     }
 
-    /* Center Stage: Condensed Lowercase Typography */
+    /* Main Typography Stage */
     .stage {
       flex: 1;
       display: flex;
       flex-direction: column;
       justify-content: center;
       align-items: flex-start;
-      padding-left: 8%;
-      padding-right: 6%;
+      padding-left: 6%;
+      padding-right: 4%;
       cursor: pointer;
-      position: relative;
+      min-height: 0;
     }
 
     .primary-display {
-      font-size: clamp(44px, 12.5vw, 72px);
+      font-size: clamp(38px, 11vw, 68px);
       font-weight: 400;
       line-height: 1.04;
       letter-spacing: -0.045em;
@@ -102,7 +102,7 @@
     }
 
     .sub-display {
-      margin-top: 14px;
+      margin-top: 12px;
       font-size: 14px;
       font-weight: 400;
       color: var(--muted);
@@ -112,11 +112,32 @@
       text-transform: lowercase;
     }
 
-    /* Bottom Controls & 2px Scrub Line */
+    /* Compliant Visible 200x200px YouTube Container (Unobstructed) */
+    .yt-dock {
+      display: none;
+      align-self: flex-end;
+      width: 200px;
+      height: 200px;
+      margin-bottom: 14px;
+      background: #000000;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+
+    .yt-dock.active {
+      display: block;
+    }
+
+    #ytPlayerMount {
+      width: 200px;
+      height: 200px;
+    }
+
+    /* Bottom Transport & 2px Scrub Line */
     .bottom-area {
       display: flex;
       flex-direction: column;
-      gap: 18px;
+      gap: 16px;
       z-index: 10;
     }
 
@@ -130,7 +151,7 @@
 
     .transport {
       display: flex;
-      gap: 22px;
+      gap: 20px;
       align-items: center;
     }
 
@@ -156,7 +177,7 @@
       transition: width 0.08s linear;
     }
 
-    /* Drawers / Overlays */
+    /* Overlays */
     .overlay {
       position: fixed;
       inset: 0;
@@ -176,7 +197,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 24px;
+      margin-bottom: 18px;
       font-size: 13px;
     }
 
@@ -185,7 +206,7 @@
       color: var(--muted);
       text-transform: lowercase;
       margin-bottom: 8px;
-      margin-top: 20px;
+      margin-top: 22px;
       letter-spacing: -0.01em;
     }
 
@@ -235,7 +256,6 @@
       color: var(--fg);
     }
 
-    /* Search & Library Lists */
     .list {
       display: flex;
       flex-direction: column;
@@ -313,7 +333,12 @@
 
     <div class="stage" id="stageArea">
       <div class="primary-display" id="primaryDisplay">tap + add</div>
-      <div class="sub-display" id="subDisplay">search & stream online or load local audio</div>
+      <div class="sub-display" id="subDisplay">youtube, cloud playlist, or local audio</div>
+    </div>
+
+    <!-- Compliant 200x200px Unobstructed YouTube Embed -->
+    <div class="yt-dock" id="ytDock">
+      <div id="ytPlayerMount"></div>
     </div>
 
     <div class="bottom-area">
@@ -337,38 +362,50 @@
     </div>
   </div>
 
-  <!-- ADD / SEARCH OVERLAY -->
+  <!-- ADD MUSIC OVERLAY -->
   <div class="overlay" id="addOverlay">
     <div class="overlay-header">
       <span>add music</span>
       <button class="top-btn" id="closeAddBtn">close</button>
     </div>
 
-    <!-- 1. ONLINE SEARCH & STREAM (NO LINKS NEEDED) -->
-    <div class="section-label" style="margin-top:0;">1. search & stream online (free, zero storage)</div>
+    <!-- 1. IN-APP YOUTUBE SEARCH (USES LOCALSTORAGE API KEY) -->
+    <div class="section-label" style="margin-top:0;">1. search youtube in-app (popular artists)</div>
     <div class="row-inline">
-      <input type="text" class="field" id="onlineQuery" placeholder="type song or artist..." />
-      <button class="pill-btn" id="searchOnlineBtn">search</button>
+      <input type="text" class="field" id="ytSearchQuery" placeholder="e.g. rihanna diamonds, kanye west..." />
+      <button class="pill-btn" id="ytSearchBtn">search</button>
     </div>
-    <div style="margin-top:10px; display:flex; gap:8px;">
-      <button class="pill-btn ghost" id="trendingBtn">load trending tracks</button>
+    <div class="row-inline" style="margin-top:8px;">
+      <input type="password" class="field" id="ytApiKeyInput" placeholder="paste youtube data api v3 key (saved on device)" style="font-size:13px;" />
+      <button class="pill-btn ghost" id="saveYtKeyBtn">save key</button>
     </div>
-    <div class="status-msg" id="searchStatus"></div>
-    <div class="list" id="searchResultsList"></div>
+    <div class="status-msg" id="ytSearchStatus"></div>
+    <div class="list" id="ytResultsList"></div>
 
-    <!-- 2. LOCAL FILES FROM IPHONE -->
-    <div class="section-label">2. save audio file offline from iphone</div>
+    <!-- 2. QUICK ADD BY YOUTUBE URL / ID (ZERO API KEY NEEDED) -->
+    <div class="section-label">2. add by youtube link or video id (no api key needed)</div>
+    <input type="text" class="field" id="quickTitle" placeholder="song title (e.g. diamonds)" />
+    <input type="text" class="field" id="quickArtist" placeholder="artist name (e.g. rihanna)" />
+    <div class="row-inline" style="margin-top:6px;">
+      <input type="text" class="field" id="quickYtUrl" placeholder="youtube url or 11-char video id" />
+      <button class="pill-btn outline" id="quickYtOpenBtn">find</button>
+    </div>
+    <div style="margin-top:12px;">
+      <button class="pill-btn" id="saveQuickYtBtn">save youtube track</button>
+    </div>
+
+    <!-- 3. CLOUD PLAYLIST JSON -->
+    <div class="section-label">3. load cloud playlist.json (audio-only, zero storage)</div>
+    <div class="row-inline">
+      <input type="url" class="field" id="playlistJsonUrl" placeholder="https://.../playlist.json" />
+      <button class="pill-btn outline" id="loadPlaylistBtn">load</button>
+    </div>
+    <div class="status-msg" id="playlistStatus"></div>
+
+    <!-- 4. LOCAL AUDIO FILE -->
+    <div class="section-label">4. save local audio file offline from iphone</div>
     <input type="file" id="localFileInput" accept="audio/*" style="display:none;" />
     <button class="pill-btn outline" id="pickLocalBtn">choose audio file</button>
-
-    <!-- 3. MANUAL / DIRECT STREAM -->
-    <div class="section-label">3. custom track / direct stream url</div>
-    <input type="text" class="field" id="manualTitle" placeholder="song title (lowercase)" />
-    <input type="text" class="field" id="manualArtist" placeholder="artist name" />
-    <input type="url" class="field" id="manualUrl" placeholder="direct .mp3 / .m4a stream url (optional if local)" />
-    <div style="margin-top:14px; display:flex; gap:8px;">
-      <button class="pill-btn" id="saveManualBtn">save track</button>
-    </div>
   </div>
 
   <!-- LIBRARY OVERLAY -->
@@ -400,18 +437,18 @@
       <button class="pill-btn outline" id="stampLineBtn">stamp current time</button>
     </div>
     <div class="status-msg" id="lrcStatus"></div>
-    <textarea class="lyrics-box" id="editLyricsText" placeholder="[00:12.40] baby,
-[00:15.10] tell me how you feel..."></textarea>
+    <textarea class="lyrics-box" id="editLyricsText" placeholder="[00:12.40] shine bright like a diamond..."></textarea>
     <div style="margin-top:14px; display:flex; gap:8px;">
       <button class="pill-btn" id="saveLyricsBtn">save changes</button>
       <button class="pill-btn ghost" id="deleteTrackBtn">delete song</button>
     </div>
   </div>
 
-  <audio id="audio" crossorigin="anonymous" playsinline></audio>
+  <audio id="audio" playsinline></audio>
 
 <script>
   const audio = document.getElementById('audio');
+  const ytDock = document.getElementById('ytDock');
   const primaryDisplay = document.getElementById('primaryDisplay');
   const subDisplay = document.getElementById('subDisplay');
   const playBtn = document.getElementById('playBtn');
@@ -424,20 +461,83 @@
   let currentIndex = -1;
   let parsedLyrics = [];
   let activeLineIndex = -1;
-  let audiusHost = 'https://discoveryprovider.audius.co';
 
-  // Resolve fastest Audius discovery node
-  fetch('https://api.audius.co')
-    .then(r => r.json())
-    .then(res => {
-      if (res && res.data && res.data.length) {
-        audiusHost = res.data[Math.floor(Math.random() * res.data.length)];
+  // YouTube IFrame Player State
+  let ytPlayer = null;
+  let ytReady = false;
+  let activeEngine = 'audio'; // 'audio' | 'youtube'
+  let ytTimer = null;
+  let pendingYtId = null;
+
+  // Load saved YouTube API Key from localStorage (never hardcoded in repo)
+  const ytApiKeyInput = document.getElementById('ytApiKeyInput');
+  ytApiKeyInput.value = localStorage.getItem('user_yt_api_key') || '';
+
+  document.getElementById('saveYtKeyBtn').addEventListener('click', () => {
+    const val = ytApiKeyInput.value.trim();
+    localStorage.setItem('user_yt_api_key', val);
+    document.getElementById('ytSearchStatus').textContent = val ? 'api key saved on this device.' : 'api key cleared.';
+  });
+
+  // Load YouTube IFrame API asynchronously
+  const tag = document.createElement('script');
+  tag.src = 'https://www.youtube.com/iframe_api';
+  document.head.appendChild(tag);
+
+  window.onYouTubeIframeAPIReady = function() {
+    ytPlayer = new YT.Player('ytPlayerMount', {
+      width: '200',
+      height: '200',
+      playerVars: {
+        playsinline: 1,
+        rel: 0,
+        modestbranding: 1,
+        origin: window.location.origin
+      },
+      events: {
+        onReady: () => {
+          ytReady = true;
+          if (pendingYtId) {
+            ytPlayer.loadVideoById(pendingYtId);
+            pendingYtId = null;
+          }
+        },
+        onStateChange: e => {
+          if (activeEngine !== 'youtube') return;
+          if (e.data === YT.PlayerState.PLAYING) {
+            playBtn.textContent = 'pause';
+            startYtTicker();
+          } else if (e.data === YT.PlayerState.PAUSED) {
+            playBtn.textContent = 'play';
+            stopYtTicker();
+          } else if (e.data === YT.PlayerState.ENDED) {
+            stopYtTicker();
+            nextTrack();
+          }
+        }
       }
-    })
-    .catch(() => {});
+    });
+  };
 
-  // IndexedDB initialization
-  const openReq = indexedDB.open('MinimalStreamPlayerDB', 1);
+  function startYtTicker() {
+    stopYtTicker();
+    ytTimer = setInterval(() => {
+      if (!ytPlayer || !ytReady || activeEngine !== 'youtube') return;
+      const cur = ytPlayer.getCurrentTime ? ytPlayer.getCurrentTime() : 0;
+      const dur = ytPlayer.getDuration ? ytPlayer.getDuration() : 0;
+      syncUIProgress(cur, dur);
+    }, 150);
+  }
+
+  function stopYtTicker() {
+    if (ytTimer) {
+      clearInterval(ytTimer);
+      ytTimer = null;
+    }
+  }
+
+  // IndexedDB Setup
+  const openReq = indexedDB.open('MinimalCompliantPlayerDB', 1);
   openReq.onupgradeneeded = e => {
     const database = e.target.result;
     if (!database.objectStoreNames.contains('tracks')) {
@@ -478,7 +578,7 @@
       if (tracks[currentIndex] && tracks[currentIndex].id === trackObj.id) {
         parsedLyrics = parseLRC(trackObj.lrc || '');
         activeLineIndex = -1;
-        updateStageText(trackObj.title.toLowerCase(), `${trackObj.artist.toLowerCase()}`);
+        updateStageText(trackObj.title.toLowerCase(), trackObj.artist.toLowerCase());
       }
     };
   }
@@ -487,13 +587,23 @@
     const tx = db.transaction('tracks', 'readwrite');
     tx.objectStore('tracks').delete(id);
     tx.oncomplete = () => {
-      audio.pause();
-      audio.src = '';
+      stopAllEngines();
       currentIndex = -1;
       parsedLyrics = [];
       updateStageText('tap + add', 'library updated');
       loadTracksFromDB(false);
     };
+  }
+
+  function stopAllEngines() {
+    audio.pause();
+    audio.src = '';
+    stopYtTicker();
+    if (ytReady && ytPlayer && ytPlayer.stopVideo) {
+      ytPlayer.stopVideo();
+    }
+    ytDock.classList.remove('active');
+    playBtn.textContent = 'play';
   }
 
   // LRC Parser
@@ -516,7 +626,7 @@
     return result.sort((a, b) => a.time - b.time);
   }
 
-  // Automatic Timed Lyrics via LRCLIB
+  // LRCLIB Timed Lyrics Lookup
   async function fetchLRCLIB(title, artist, durationSec = 0) {
     try {
       const params = new URLSearchParams({
@@ -529,7 +639,6 @@
         const data = await res.json();
         if (data && data.syncedLyrics) return data.syncedLyrics;
       }
-      // Fallback search endpoint
       const searchRes = await fetch(`https://lrclib.net/api/search?q=${encodeURIComponent(title + ' ' + artist)}`);
       if (searchRes.ok) {
         const list = await searchRes.json();
@@ -540,7 +649,27 @@
     return '';
   }
 
-  // Stage Typography Transition
+  function extractYouTubeId(input) {
+    if (!input) return '';
+    const trimmed = input.trim();
+    if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) return trimmed;
+    const match = trimmed.match(/(?:v=|\/embed\/|\/shorts\/|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+    return match ? match[1] : '';
+  }
+
+  function cleanYouTubeTitle(rawTitle, channelTitle) {
+    let title = rawTitle
+      .replace(/\(Official.*?\)|\[Official.*?\]|\(Audio\)|\[Audio\]|\(Lyrics\)|\[Lyrics\]|\(Music Video\)/gi, '')
+      .trim();
+    let artist = (channelTitle || 'unknown').replace(/ - Topic$/i, '').trim();
+    if (title.includes(' - ')) {
+      const parts = title.split(' - ');
+      artist = parts[0].trim();
+      title = parts.slice(1).join(' - ').trim();
+    }
+    return { title, artist };
+  }
+
   function updateStageText(mainText, subText) {
     if (primaryDisplay.textContent === mainText && subDisplay.textContent === subText) return;
     primaryDisplay.classList.add('fade');
@@ -558,6 +687,11 @@
     parsedLyrics = parseLRC(t.lrc || '');
     activeLineIndex = -1;
     updateStageText(t.title.toLowerCase(), t.artist.toLowerCase());
+    if (t.youtubeId) {
+      ytDock.classList.add('active');
+    } else {
+      ytDock.classList.remove('active');
+    }
   }
 
   function playTrack(index) {
@@ -566,29 +700,44 @@
     const t = tracks[index];
     parsedLyrics = parseLRC(t.lrc || '');
     activeLineIndex = -1;
-
-    if (t.blob) {
-      audio.src = URL.createObjectURL(t.blob);
-    } else if (t.audiusId) {
-      audio.src = `${audiusHost}/v1/tracks/${t.audiusId}/stream?app_name=MinimalPlayer`;
-    } else if (t.url) {
-      audio.src = t.url;
-    }
-
     updateStageText(t.title.toLowerCase(), t.artist.toLowerCase());
-    audio.play().then(() => {
+
+    if (t.youtubeId) {
+      activeEngine = 'youtube';
+      audio.pause();
+      audio.src = '';
+      ytDock.classList.add('active');
+      if (ytReady && ytPlayer) {
+        ytPlayer.loadVideoById(t.youtubeId);
+      } else {
+        pendingYtId = t.youtubeId;
+      }
       playBtn.textContent = 'pause';
-    }).catch(() => {
-      playBtn.textContent = 'play';
-    });
+    } else {
+      activeEngine = 'audio';
+      stopYtTicker();
+      if (ytReady && ytPlayer && ytPlayer.stopVideo) ytPlayer.stopVideo();
+      ytDock.classList.remove('active');
+
+      if (t.blob) {
+        audio.src = URL.createObjectURL(t.blob);
+      } else if (t.url) {
+        audio.src = t.url;
+      }
+      audio.play().then(() => {
+        playBtn.textContent = 'pause';
+      }).catch(() => {
+        playBtn.textContent = 'play';
+      });
+    }
 
     if ('mediaSession' in navigator) {
       navigator.mediaSession.metadata = new MediaMetadata({
         title: t.title.toLowerCase(),
         artist: t.artist.toLowerCase()
       });
-      navigator.mediaSession.setActionHandler('play', () => audio.play());
-      navigator.mediaSession.setActionHandler('pause', () => audio.pause());
+      navigator.mediaSession.setActionHandler('play', togglePlay);
+      navigator.mediaSession.setActionHandler('pause', togglePlay);
       navigator.mediaSession.setActionHandler('previoustrack', prevTrack);
       navigator.mediaSession.setActionHandler('nexttrack', nextTrack);
     }
@@ -599,7 +748,20 @@
       playTrack(0);
       return;
     }
-    if (!audio.src) return;
+    if (activeEngine === 'youtube') {
+      if (!ytReady || !ytPlayer) return;
+      const state = ytPlayer.getPlayerState();
+      if (state === YT.PlayerState.PLAYING) {
+        ytPlayer.pauseVideo();
+      } else {
+        ytPlayer.playVideo();
+      }
+      return;
+    }
+    if (!audio.src) {
+      if (currentIndex >= 0) playTrack(currentIndex);
+      return;
+    }
     if (audio.paused) {
       audio.play();
       playBtn.textContent = 'pause';
@@ -616,17 +778,16 @@
 
   function prevTrack() {
     if (!tracks.length) return;
-    if (audio.currentTime > 3) {
-      audio.currentTime = 0;
+    const cur = activeEngine === 'youtube' && ytReady ? ytPlayer.getCurrentTime() : audio.currentTime;
+    if (cur > 3) {
+      if (activeEngine === 'youtube' && ytReady) ytPlayer.seekTo(0, true);
+      else audio.currentTime = 0;
     } else {
       playTrack((currentIndex - 1 + tracks.length) % tracks.length);
     }
   }
 
-  // Sync Lyrics & Scrub Line
-  audio.addEventListener('timeupdate', () => {
-    const cur = audio.currentTime || 0;
-    const dur = audio.duration || 0;
+  function syncUIProgress(cur, dur) {
     if (dur > 0) {
       scrubFill.style.width = `${(cur / dur) * 100}%`;
     }
@@ -646,91 +807,162 @@
         updateStageText(parsedLyrics[found].text, `${t.title.toLowerCase()} — ${t.artist.toLowerCase()}`);
       }
     }
+  }
+
+  audio.addEventListener('timeupdate', () => {
+    if (activeEngine === 'audio') {
+      syncUIProgress(audio.currentTime || 0, audio.duration || 0);
+    }
   });
-
   audio.addEventListener('ended', nextTrack);
-  audio.addEventListener('pause', () => { playBtn.textContent = 'play'; });
-  audio.addEventListener('play', () => { playBtn.textContent = 'pause'; });
+  audio.addEventListener('pause', () => { if (activeEngine === 'audio') playBtn.textContent = 'play'; });
+  audio.addEventListener('play', () => { if (activeEngine === 'audio') playBtn.textContent = 'pause'; });
 
-  // Gestures & Controls
   document.getElementById('stageArea').addEventListener('click', togglePlay);
   playBtn.addEventListener('click', togglePlay);
   document.getElementById('nextBtn').addEventListener('click', nextTrack);
   document.getElementById('prevBtn').addEventListener('click', prevTrack);
 
   document.getElementById('scrubWrap').addEventListener('click', e => {
-    if (!audio.duration) return;
     const rect = e.currentTarget.getBoundingClientRect();
     const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-    audio.currentTime = ratio * audio.duration;
+    if (activeEngine === 'youtube' && ytReady && ytPlayer.getDuration) {
+      const dur = ytPlayer.getDuration();
+      if (dur > 0) ytPlayer.seekTo(ratio * dur, true);
+    } else if (audio.duration) {
+      audio.currentTime = ratio * audio.duration;
+    }
   });
 
-  // Online Search via Audius API
-  async function searchAudius(query, isTrending = false) {
-    const status = document.getElementById('searchStatus');
-    const list = document.getElementById('searchResultsList');
-    status.textContent = isTrending ? 'loading trending tracks...' : 'searching online...';
+  // 1. In-App YouTube Search
+  async function searchYouTubeInApp() {
+    const q = document.getElementById('ytSearchQuery').value.trim();
+    const key = localStorage.getItem('user_yt_api_key') || '';
+    const status = document.getElementById('ytSearchStatus');
+    const list = document.getElementById('ytResultsList');
+    if (!q) return;
+
+    if (!key) {
+      status.textContent = 'no api key saved yet — use section 2 below or paste a free youtube api key above.';
+      return;
+    }
+
+    status.textContent = 'searching youtube...';
     list.innerHTML = '';
 
     try {
-      const endpoint = isTrending
-        ? `${audiusHost}/v1/tracks/trending?app_name=MinimalPlayer&limit=15`
-        : `${audiusHost}/v1/tracks/search?query=${encodeURIComponent(query)}&app_name=MinimalPlayer&limit=15`;
+      const endpoint = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoCategoryId=10&maxResults=10&q=${encodeURIComponent(q)}&key=${encodeURIComponent(key)}`;
       const res = await fetch(endpoint);
-      const json = await res.json();
-      const results = json.data || [];
-
-      if (!results.length) {
-        status.textContent = 'no tracks found. try another search or load a local file.';
+      const data = await res.json();
+      if (data.error) {
+        status.textContent = `api error: ${data.error.message.toLowerCase()}`;
         return;
       }
-      status.textContent = `tap a track to save & stream (${results.length} found)`;
+      const items = data.items || [];
+      if (!items.length) {
+        status.textContent = 'no results found.';
+        return;
+      }
+      status.textContent = 'tap a result to save & play with synced lyrics:';
 
-      results.forEach(item => {
+      items.forEach(item => {
+        const videoId = item.id.videoId;
+        const parsed = cleanYouTubeTitle(item.snippet.title, item.snippet.channelTitle);
         const row = document.createElement('div');
         row.className = 'list-item';
-        const title = (item.title || 'untitled').toLowerCase();
-        const artist = (item.user?.name || 'unknown artist').toLowerCase();
         row.innerHTML = `
           <div class="list-item-main">
-            <div class="list-title">${title}</div>
-            <div class="list-sub">${artist}</div>
+            <div class="list-title">${parsed.title.toLowerCase()}</div>
+            <div class="list-sub">${parsed.artist.toLowerCase()}</div>
           </div>
-          <span class="top-btn">+ stream</span>
+          <span class="top-btn">+ play</span>
         `;
         row.onclick = async () => {
-          status.textContent = `fetching timed lyrics for "${title}"...`;
-          const lrc = await fetchLRCLIB(item.title, item.user?.name || '', item.duration || 0);
+          status.textContent = `fetching synced lyrics for "${parsed.title.toLowerCase()}"...`;
+          const lrc = await fetchLRCLIB(parsed.title, parsed.artist);
           saveTrackToDB({
-            title: item.title,
-            artist: item.user?.name || 'unknown',
-            audiusId: item.id,
+            title: parsed.title,
+            artist: parsed.artist,
+            youtubeId: videoId,
             lrc
           }, true);
           document.getElementById('addOverlay').classList.remove('open');
         };
         list.appendChild(row);
       });
-    } catch (err) {
-      status.textContent = 'network error searching online catalog.';
+    } catch (_) {
+      status.textContent = 'network error searching youtube.';
     }
   }
 
-  document.getElementById('searchOnlineBtn').addEventListener('click', () => {
-    const q = document.getElementById('onlineQuery').value.trim();
-    if (q) searchAudius(q, false);
+  document.getElementById('ytSearchBtn').addEventListener('click', searchYouTubeInApp);
+  document.getElementById('ytSearchQuery').addEventListener('keydown', e => {
+    if (e.key === 'Enter') searchYouTubeInApp();
   });
 
-  document.getElementById('onlineQuery').addEventListener('keydown', e => {
-    if (e.key === 'Enter') {
-      const q = e.target.value.trim();
-      if (q) searchAudius(q, false);
+  // 2. Quick Add by YouTube Link / ID (No API key required)
+  document.getElementById('quickYtOpenBtn').addEventListener('click', () => {
+    const t = document.getElementById('quickTitle').value.trim();
+    const a = document.getElementById('quickArtist').value.trim();
+    const query = encodeURIComponent(`${t} ${a}`.trim() || 'music');
+    window.open(`https://www.youtube.com/results?search_query=${query}`, '_blank');
+  });
+
+  document.getElementById('saveQuickYtBtn').addEventListener('click', async () => {
+    const title = document.getElementById('quickTitle').value.trim();
+    const artist = document.getElementById('quickArtist').value.trim() || 'unknown artist';
+    const ytId = extractYouTubeId(document.getElementById('quickYtUrl').value);
+    if (!title || !ytId) {
+      alert('please enter the song title and a valid youtube link or 11-character id.');
+      return;
+    }
+    const lrc = await fetchLRCLIB(title, artist);
+    saveTrackToDB({ title, artist, youtubeId: ytId, lrc }, true);
+    document.getElementById('quickTitle').value = '';
+    document.getElementById('quickArtist').value = '';
+    document.getElementById('quickYtUrl').value = '';
+    document.getElementById('addOverlay').classList.remove('open');
+  });
+
+  // 3. Cloud playlist.json Loader
+  document.getElementById('loadPlaylistBtn').addEventListener('click', async () => {
+    const url = document.getElementById('playlistJsonUrl').value.trim();
+    const status = document.getElementById('playlistStatus');
+    if (!url) return;
+    status.textContent = 'loading playlist.json...';
+    try {
+      const res = await fetch(url);
+      const items = await res.json();
+      if (!Array.isArray(items) || !items.length) {
+        status.textContent = 'invalid or empty playlist json.';
+        return;
+      }
+      for (let i = 0; i < items.length; i++) {
+        const entry = items[i];
+        if (!entry.title || (!entry.url && !entry.youtubeId)) continue;
+        status.textContent = `importing ${i + 1}/${items.length}: ${entry.title}...`;
+        const lrc = entry.lrc || await fetchLRCLIB(entry.title, entry.artist || '');
+        await new Promise(resolve => {
+          const tx = db.transaction('tracks', 'readwrite');
+          tx.objectStore('tracks').add({
+            title: entry.title,
+            artist: entry.artist || 'unknown',
+            url: entry.url || '',
+            youtubeId: entry.youtubeId || '',
+            lrc
+          });
+          tx.oncomplete = resolve;
+        });
+      }
+      loadTracksFromDB(true);
+      status.textContent = `imported ${items.length} tracks.`;
+      document.getElementById('addOverlay').classList.remove('open');
+    } catch (_) {
+      status.textContent = 'failed to load playlist url.';
     }
   });
 
-  document.getElementById('trendingBtn').addEventListener('click', () => searchAudius('', true));
-
-  // Local Audio File Import (Prompts for Song Title & Artist)
+  // 4. Local Audio File Import
   document.getElementById('pickLocalBtn').addEventListener('click', () => {
     document.getElementById('localFileInput').click();
   });
@@ -752,24 +984,7 @@
     document.getElementById('addOverlay').classList.remove('open');
   });
 
-  // Manual URL Save
-  document.getElementById('saveManualBtn').addEventListener('click', async () => {
-    const title = document.getElementById('manualTitle').value.trim();
-    const artist = document.getElementById('manualArtist').value.trim() || 'unknown artist';
-    const url = document.getElementById('manualUrl').value.trim();
-    if (!title || !url) {
-      alert('please enter both a song title and direct audio url.');
-      return;
-    }
-    const lrc = await fetchLRCLIB(title, artist);
-    saveTrackToDB({ title, artist, url, lrc }, true);
-    document.getElementById('manualTitle').value = '';
-    document.getElementById('manualArtist').value = '';
-    document.getElementById('manualUrl').value = '';
-    document.getElementById('addOverlay').classList.remove('open');
-  });
-
-  // Library Rendering
+  // Library View
   function renderLibrary() {
     const filter = document.getElementById('libFilter').value.toLowerCase();
     const list = document.getElementById('libList');
@@ -778,12 +993,12 @@
       if (filter && !t.title.toLowerCase().includes(filter) && !t.artist.toLowerCase().includes(filter)) return;
       const row = document.createElement('div');
       row.className = 'list-item';
-      const badge = t.blob ? 'offline' : 'stream';
+      const sourceLabel = t.youtubeId ? 'youtube' : (t.blob ? 'offline' : 'stream');
       const hasLrc = t.lrc ? ' • synced lyrics' : '';
       row.innerHTML = `
         <div class="list-item-main">
           <div class="list-title">${t.title.toLowerCase()}</div>
-          <div class="list-sub">${t.artist.toLowerCase()} • ${badge}${hasLrc}</div>
+          <div class="list-sub">${t.artist.toLowerCase()} • ${sourceLabel}${hasLrc}</div>
         </div>
         <span class="top-btn muted">play</span>
       `;
@@ -814,7 +1029,8 @@
     const status = document.getElementById('lrcStatus');
     if (!title) return;
     status.textContent = 'searching lrclib for timed lyrics...';
-    const lrc = await fetchLRCLIB(title, artist, audio.duration || 0);
+    const dur = activeEngine === 'youtube' && ytReady && ytPlayer.getDuration ? ytPlayer.getDuration() : (audio.duration || 0);
+    const lrc = await fetchLRCLIB(title, artist, dur);
     if (lrc) {
       document.getElementById('editLyricsText').value = lrc;
       status.textContent = 'timed lyrics loaded.';
@@ -825,7 +1041,7 @@
 
   document.getElementById('stampLineBtn').addEventListener('click', () => {
     const box = document.getElementById('editLyricsText');
-    const cur = audio.currentTime || 0;
+    const cur = activeEngine === 'youtube' && ytReady ? ytPlayer.getCurrentTime() : (audio.currentTime || 0);
     const m = Math.floor(cur / 60).toString().padStart(2, '0');
     const s = Math.floor(cur % 60).toString().padStart(2, '0');
     const cs = Math.floor((cur % 1) * 100).toString().padStart(2, '0');
@@ -859,7 +1075,7 @@
     document.getElementById('lyricsOverlay').classList.remove('open');
   });
 
-  // Modal Toggles
+  // Modal Controls
   document.getElementById('openAddBtn').addEventListener('click', () => {
     document.getElementById('addOverlay').classList.add('open');
   });
